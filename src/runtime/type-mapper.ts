@@ -27,9 +27,10 @@ const TS_TO_IR: Record<string, IRType> = {
   u128: IRTypes.u128(),
   i64: IRTypes.i64(),
 
-  // Solana-specific
+  // Solana-specific (both full names and short aliases)
   PublicKey: IRTypes.pubkey(),
   Pubkey: IRTypes.pubkey(),
+  Address: IRTypes.pubkey(), // Soltype alias — more intuitive than PublicKey
 
   // void → no return
   void: { kind: 'primitive', primitive: 'bool' }, // handled specially
@@ -38,12 +39,19 @@ const TS_TO_IR: Record<string, IRType> = {
 /** System account types that do NOT become custom #[account] structs. */
 export const SYSTEM_ACCOUNT_TYPES = new Set([
   'SystemAccount',
+  'Wallet',           // Soltype alias for SystemAccount
   'UncheckedAccount',
   'Signer',
   'TokenAccount',
   'AssociatedTokenAccount',
   'Mint',
 ]);
+
+/** Map Soltype friendly type names to canonical Anchor type names. */
+export function canonicalAccountType(t: string): string {
+  if (t === 'Wallet') return 'SystemAccount';
+  return t;
+}
 
 export function mapTSTypeToIR(tsType: string): IRType | null {
   const trimmed = tsType.trim();

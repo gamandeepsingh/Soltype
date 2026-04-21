@@ -63,7 +63,7 @@ import {
   buildSafeAssign,
 } from './ir/builders';
 import { DiagnosticCollection, DiagnosticCode } from '../runtime/diagnostics';
-import { mapTSTypeToIR, SYSTEM_ACCOUNT_TYPES, toSnakeCase } from '../runtime/type-mapper';
+import { mapTSTypeToIR, SYSTEM_ACCOUNT_TYPES, canonicalAccountType, toSnakeCase } from '../runtime/type-mapper';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PARSER CLASS
@@ -242,7 +242,10 @@ export class Parser {
   // ─── Instructions ─────────────────────────────────────────────────────────
 
   private parseInstructions(cls: ClassDeclaration, file: string): InstructionIR[] {
-    const methods = cls.getMethods().filter((m) => this.hasDecorator(m, 'instruction'));
+    // Support both @instruction (verbose) and @ix (short Soltype alias)
+    const methods = cls.getMethods().filter(
+      (m) => this.hasDecorator(m, 'instruction') || this.hasDecorator(m, 'ix'),
+    );
 
     if (methods.length === 0) {
       this.diagnostics.warning('semantic', DiagnosticCode.DUPLICATE_INSTRUCTION,
@@ -273,7 +276,7 @@ export class Parser {
         const constraints = this.parseParamConstraints(param, file);
         accountRefs.push(buildAccountRefIR({
           name: pName,
-          accountType: tsType,
+          accountType: canonicalAccountType(tsType), // Wallet → SystemAccount etc.
           constraints,
           loc: nodeLocation(param, file),
         }));
@@ -313,10 +316,13 @@ export class Parser {
     const args = dec.getArguments();
 
     switch (name) {
+      // ── Verbose names (full) ──────────────────────────────────────────────
       case 'signer':
+      case 'sign':          // Soltype short alias
         return { kind: 'signer' };
 
       case 'mutable':
+      case 'mut':           // Soltype short alias
         return { kind: 'mutable' };
 
       case 'init': {
@@ -324,21 +330,33 @@ export class Parser {
         return { kind: 'init', payer: opts.payer, space: opts.space };
       }
 
+      // @create("payer") — Soltype short alias for @mutable @init({ payer })
+      // Accepts a plain string: @create("user") is equivalent to
+      //   @mutable @init({ payer: 'user', space: 'auto' })
+      case 'create': {
+        const payer = args.length > 0
+          ? (stringLiteralValue(args[0]) ?? args[0].getText().replace(/['"]/g, ''))
+          : 'payer';
+        return { kind: 'init', payer, space: 'auto' };
+      }
+
       case 'initIfNeeded': {
         const opts = this.extractInitOptions(args);
         return { kind: 'init_if_needed', payer: opts.payer, space: opts.space };
       }
 
-      case 'pda': {
+      case 'pda':
+      case 'seeds': {       // Soltype alias: @seeds(['vault', user.key()])
         const seeds = this.extractPDASeeds(args, file);
         const bump = this.extractBump(args);
         return { kind: 'pda', seeds, bump };
       }
 
-      case 'hasOne': {
+      case 'hasOne':
+      case 'auth': {        // Soltype short alias: @auth("owner")
         if (args.length === 0) {
           this.diagnostics.error('semantic', DiagnosticCode.INVALID_DECORATOR_ARGS,
-            '@hasOne requires a field name argument', { location: nodeLocation(dec, file) });
+            `@${name} requires a field name argument`, { location: nodeLocation(dec, file) });
           return null;
         }
         const field = stringLiteralValue(args[0]) ?? args[0].getText().replace(/['"]/g, '');
@@ -346,17 +364,19 @@ export class Parser {
         return { kind: 'has_one', field, target };
       }
 
-      case 'close': {
+      case 'close':
+      case 'reclaim': {     // Soltype alias: @reclaim("user")
         if (args.length === 0) {
           this.diagnostics.error('semantic', DiagnosticCode.INVALID_DECORATOR_ARGS,
-            '@close requires a destination account name', { location: nodeLocation(dec, file) });
+            `@${name} requires a destination account name`, { location: nodeLocation(dec, file) });
           return null;
         }
         const dest = stringLiteralValue(args[0]) ?? args[0].getText().replace(/['"]/g, '');
         return { kind: 'close', destination: dest };
       }
 
-      case 'address': {
+      case 'address':
+      case 'program': {     // Soltype alias: @program("address") on params
         if (args.length === 0) return null;
         const addr = stringLiteralValue(args[0]) ?? args[0].getText().replace(/['"]/g, '');
         return { kind: 'address', address: addr };
@@ -366,7 +386,7 @@ export class Parser {
         this.diagnostics.warning('semantic', DiagnosticCode.UNSUPPORTED_CONSTRUCT,
           `Unknown constraint decorator '@${name}'`, {
             location: nodeLocation(dec, file),
-            hint: 'Supported: @signer, @mutable, @init, @pda, @hasOne, @close, @address',
+            hint: 'Soltype: @sign @mut @create("payer") @auth("field") @seeds([...]) @reclaim("dest")',
           });
         return null;
     }
@@ -588,9 +608,17 @@ export class Parser {
 
       case SyntaxKind.PropertyAccessExpression: {
         const pae = expr as PropertyAccessExpression;
+        const property = pae.getName();
+        const objText = pae.getExpression().getText();
+
+        // user.address where 'user' is an account → key_of(user)
+        // Soltype alias for user.key()
+        if (property === 'address' && accountNames.has(objText)) {
+          return buildKeyOf(objText, loc);
+        }
+
         const obj = this.parseExpression(pae.getExpression(), file, accountNames);
         if (!obj) return null;
-        const property = pae.getName();
         return buildMember(obj, property, loc);
       }
 
