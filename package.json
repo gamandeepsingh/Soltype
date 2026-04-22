@@ -1,10 +1,10 @@
 {
-  "name": "ts-anchor",
+  "name": "soltype",
   "version": "0.1.0",
   "description": "TypeScript DSL compiler for Anchor/Solana programs",
   "main": "dist/cli/index.js",
   "bin": {
-    "ts-anchor": "./dist/cli/index.js"
+    "soltype": "./dist/cli/index.js"
   },
   "scripts": {
     "build": "tsc",

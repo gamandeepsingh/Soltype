@@ -13,7 +13,7 @@ No Rust knowledge required. No boilerplate. No imports.
 ## Install
 
 ```bash
-npm install -g ts-anchor
+npm install -g soltype
 ```
 
 ---
@@ -48,7 +48,7 @@ class CounterProgram {
 Compile it:
 
 ```bash
-ts-anchor build counter.ts
+soltype build counter.ts
 ```
 
 Output in `./output/`:
@@ -324,23 +324,23 @@ Hint: Add @mut to the 'counter' parameter in '@ix bad'
 
 ```bash
 # Compile to Anchor Rust (outputs to ./output by default)
-ts-anchor build counter.ts
+soltype build counter.ts
 
 # Custom output directory
-ts-anchor build counter.ts --out ./programs/counter/src
+soltype build counter.ts --out ./programs/counter/src
 
 # Check for errors without emitting output
-ts-anchor check counter.ts
+soltype check counter.ts
 
 # Skip the optimizer pass
-ts-anchor build counter.ts --no-optimize
+soltype build counter.ts --no-optimize
 
 # Dump the IR (useful for debugging compiler issues)
-ts-anchor inspect counter.ts
-ts-anchor inspect counter.ts --optimized
+soltype inspect counter.ts
+soltype inspect counter.ts --optimized
 
 # Verbose output showing each compiler phase
-ts-anchor build counter.ts --verbose
+soltype build counter.ts --verbose
 ```
 
 ---
@@ -357,7 +357,7 @@ Add a `tsconfig.json` to your project folder for zero red squiggles in VS Code:
     "noEmit": true
   },
   "include": [
-    "node_modules/ts-anchor/types/soltype.d.ts",
+    "node_modules/soltype/types/soltype.d.ts",
     "./**/*.ts"
   ]
 }

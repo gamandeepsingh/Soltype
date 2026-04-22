@@ -1,5 +1,5 @@
 /**
- * Strongly-typed Intermediate Representation for the ts-anchor compiler.
+ * Strongly-typed Intermediate Representation for the soltype compiler.
  *
  * The IR is a pure, serializable data structure with no coupling to either
  * the TypeScript AST (input) or the generated Rust (output). All passes

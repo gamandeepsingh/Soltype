@@ -48,8 +48,8 @@ const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; message: string; code: string
     code: DiagnosticCode.UNSUPPORTED_CONSTRUCT,
   },
   {
-    pattern: /\brequire\s*\(\s*(?!['"]ts-anchor)/,
-    message: 'Dynamic `require()` is forbidden; use `import` from `ts-anchor`',
+    pattern: /\brequire\s*\(\s*(?!['"]soltype)/,
+    message: 'Dynamic `require()` is forbidden; use `import` from `soltype`',
     code: DiagnosticCode.UNSUPPORTED_CONSTRUCT,
   },
   {
@@ -64,7 +64,7 @@ const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; message: string; code: string
   },
 ];
 
-const DSL_IMPORT_PATTERN = /from\s+['"]ts-anchor(?:\/[^'"]*)?['"]/;
+const DSL_IMPORT_PATTERN = /from\s+['"]soltype(?:\/[^'"]*)?['"]/;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ENTRY POINT
@@ -110,7 +110,7 @@ export class Lexer {
       }
     }
 
-    // Warn if no ts-anchor import found (non-fatal; file might use inline decorators)
+    // Warn if no soltype import found (non-fatal; file might use inline decorators)
     const detectedImports: string[] = [];
     for (const line of lines) {
       if (DSL_IMPORT_PATTERN.test(line)) {
@@ -123,7 +123,7 @@ export class Lexer {
       this.diagnostics.warning(
         'syntax',
         DiagnosticCode.MISSING_DSL_IMPORT,
-        'No `ts-anchor` imports detected — decorators may not resolve correctly',
+        'No `soltype` imports detected — decorators may not resolve correctly',
         { location: { file: filePath, line: 1, column: 0 } },
       );
     }

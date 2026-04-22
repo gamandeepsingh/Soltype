@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * ts-anchor CLI
+ * soltype CLI
  *
- * npx ts-anchor build [file]   — compile a DSL file to Anchor Rust
- * npx ts-anchor check [file]   — type-check without emitting output
- * npx ts-anchor inspect [file] — dump IR to stdout (debug)
+ * npx soltype build [file]   — compile a DSL file to Anchor Rust
+ * npx soltype check [file]   — type-check without emitting output
+ * npx soltype inspect [file] — dump IR to stdout (debug)
  */
 
 import { Command } from 'commander';
@@ -24,7 +24,7 @@ import {
 const program = new Command();
 
 program
-  .name('ts-anchor')
+  .name('soltype')
   .description('TypeScript DSL → Anchor/Rust compiler for Solana programs')
   .version('0.1.0');
 
@@ -220,7 +220,7 @@ function resolveInputFile(input: string | undefined): string | null {
     if (files.length === 1) {
       return path.resolve(process.cwd(), files[0]);
     }
-    console.error('Error: No input file specified. Usage: ts-anchor build <file.ts>');
+    console.error('Error: No input file specified. Usage: soltype build <file.ts>');
     return null;
   }
 
